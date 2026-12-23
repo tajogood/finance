@@ -296,7 +296,7 @@ export default function Page() {
   function recover(r: Revision) {
     if (
       !team &&
-      (!resume.pending ||
+      (!unsynced ||
         confirm("아직 자동 저장되지 않은 변경을 버리고 복원할까요?"))
     ) {
       select(null);
@@ -333,7 +333,7 @@ export default function Page() {
   const unsynced =
     team || !ready || loadError || !resume.on
       ? dirty
-      : resume.pending || resume.sending;
+      : dirty && (resume.pending || resume.sending);
   useEffect(() => {
     if (!unsynced) return;
     function warn(e: BeforeUnloadEvent) {
@@ -452,7 +452,7 @@ export default function Page() {
       say("저장 완료");
       connected(true);
     } catch {
-      say("저장 실패 · 입력값은 유지됩니다. 브라우저 저장 용량를 확인하세요.");
+      say("입력값은 그대로 있습니다. 저장 공간을 확인한 뒤 다시 저장해 주세요.");
     } finally {
       wait(false);
     }
@@ -684,8 +684,7 @@ export default function Page() {
           >
             <FolderOpen />내 모델 <em>{entries.length}</em>
           </button>
-          <strong className="right">공개 체험판</strong>
-          <button className="help" onClick={() => help(true)}>
+          <button className="help right" onClick={() => help(true)}>
             <BookOpen />
             사용 가이드
           </button>
@@ -714,8 +713,7 @@ export default function Page() {
               {!ready || loadError ? (
                 <>
                   <strong>
-                    브라우저 저장소를 확인하세요. 자동 저장이 꺼져
-                    있습니다.
+                    자동 저장을 위해 브라우저 저장 공간을 확인해 주세요.
                   </strong>
                   
                 </>
@@ -1134,7 +1132,7 @@ export default function Page() {
                           </h2>
                           <small>단위 · 억원</small>
                         </div>
-                        <p>기준연도는 필수이며 이전 2년은 선택입니다.</p>
+                        <p>기준연도만 입력해도 분석할 수 있습니다.</p>
                         <div className="scroll">
                           <table>
                             <thead>
@@ -1592,7 +1590,7 @@ export default function Page() {
             </p>
             <h3>모델 관리</h3>
             <p>
-              DB 연결 시 서버에도 분석 입력값과 마지막 탭이 자동 저장됩니다.
+              DB 연결 시 서버에도 분석 입력값과 마지막 탭이 자동 저장됩니다. 공개 주소에서는 같은 브라우저의 쿠키로 기록을 찾습니다. 쿠키를 지우기 전에 기록을 내보내세요.
               업로드 원본과 적용 전 미리보기는 저장되지 않습니다. 모델 저장은
               현재 버전을 갱신합니다. 기존 가정을 보존하려면 시나리오 사본
               저장을 사용하세요.

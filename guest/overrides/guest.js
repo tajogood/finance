@@ -45,5 +45,5 @@ export async function fetch(path,options={}){
   const raw=(await archive(p.year+p.basis))[p.code]
   if(raw)return reply({rows:Object.entries(raw[2]).map(([i,v])=>[keys[i],...v.map(n=>n==null?'':String(n))]).filter(r=>r[0])})
  }
- return reply({error:'공개판은 2023~2025년 수록 자료만 지원합니다. 다른 연도와 종목은 파일로 불러오세요.'},404)
+ return reply({error:'2023~2025년 목록에 없는 자료는 파일로 불러올 수 있습니다.'},404)
 }

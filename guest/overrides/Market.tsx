@@ -48,7 +48,7 @@ async function api(action: string, other: object = {}) {
     items: Item[];
     failed: number;
   };
-  if (!res.ok) throw Error(j.error || "로그인 후 다시 시도하세요.");
+  if (!res.ok) throw Error(j.error || "잠시 후 다시 조회해 주세요.");
   return j;
 }
 function metrics(a: Metrics = {}) {
@@ -331,8 +331,6 @@ export default function Market({
         {message && <p role="status">{message}</p>}
         {watch ? (
           <>
-            <p>
-              이 브라우저에 등록한 관심기업입니다. 실시간 공시 갱신은 운영자 전용입니다.</p>
             {!items.length && (
               <p>기업 발굴에서 ‘관심 등록’을 눌러 관심기업을 등록하세요.</p>
             )}

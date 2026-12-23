@@ -16,7 +16,7 @@ function dump() {
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 5000);
 }
-async function merge(file: File) {
+async function merge(file: File, feedback: (text: string) => void) {
   try {
     if (file.size > 9000000) throw Error();
     const input = JSON.parse(await file.text());
@@ -79,17 +79,18 @@ async function merge(file: File) {
     if (!Object.keys(put).length) throw Error();
     if (
       !confirm(
-        "본인이 내보낸 기록만 가져오세요. 같은 ID의 모델은 기존 값을 유지하며 작업 이력은 최근 30건을 남깁니다. 계속할까요?",
+        "기록을 합칠까요? 중복 모델은 기존 내용을 유지하고 작업 이력은 최근 30건만 남깁니다.",
       )
     )
       return;
     await bulk(put);
   } catch {
-    alert("파일을 확인하세요. Larix 백업 JSON만 지원됩니다.");
+    feedback("기록을 불러오지 못했습니다. Larix에서 내보낸 JSON 파일을 선택해 주세요.");
   }
 }
 export function StorageBar() {
   const [message, display] = useState(status);
+  const [hint, feedback] = useState("");
   const [importing, start] = useState(false);
   useEffect(() => {
     const cb = () => display(status);
@@ -98,15 +99,13 @@ export function StorageBar() {
   }, []);
   return (
     <div className="resumeBar">
-      <b>
-        {operator ? "운영자 공간" : "공개 체험판"} · {message}
-      </b>
+      <span role="status">{message}</span>
       {!online ? (
         <button
           onClick={async () => {
             if (
               confirm(
-                "이 브라우저의 모델, 작업 이력, 관심기업, IPO 입력을 서버에 저장합니다. 이미 DB에 기록이 있으면 서버 기록을 우선합니다. 계속할까요?",
+                "이 브라우저의 분석 기록과 관심기업을 서버에 저장할까요? 기존 서버 기록이 우선 적용됩니다.",
               )
             ) {
               await boot(true);
@@ -121,9 +120,9 @@ export function StorageBar() {
         >
           서버 DB 연결
         </button>
-      ) : (
-        <button onClick={() => void flush()}>저장 재시도</button>
-      )}
+      ) : /실패|초과/.test(message) ? (
+        <button onClick={() => void flush()}>다시 저장</button>
+      ) : null}
       <button onClick={dump}>기록 내보내기</button>
       {operator && (
         <label>
@@ -137,19 +136,15 @@ export function StorageBar() {
               e.target.value = "";
               if (f) {
                 start(true);
-                await merge(f);
+                feedback("");
+                await merge(f, feedback);
                 start(false);
               }
             }}
           />
         </label>
       )}
-      {!operator && (
-        <small>
-          DB 기록은 브라우저 쿠키로 구분되며 쿠키
-          삭제 시 접근할 수 없습니다.
-        </small>
-      )}
+      {hint && <small role="status">{hint}</small>}
     </div>
   );
 }

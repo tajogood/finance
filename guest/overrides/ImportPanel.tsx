@@ -16,7 +16,7 @@ export async function connect(body: object) {
   });
   if (!r.ok)
     throw Error(
-      ((await r.json()) as any).error || "로그인 또는 연결 상태를 확인하세요.",
+      ((await r.json()) as any).error || "잠시 후 다시 불러와 주세요.",
     );
   return r;
 }
@@ -302,8 +302,7 @@ export default function ImportPanel({
           ) : view === "파일 가져오기" ? (
             <>
               <p>
-                XLSX 또는 텍스트 PDF · 최대 20MB, PDF 첫 600쪽. 브라우저 안에서
-                읽습니다.
+                여러 연도와 분기 자료를 한 번에 선택하세요. XLSX · 텍스트 PDF · 파일당 최대 20MB · PDF 첫 600쪽
               </p>
               <input
                 type="file"
@@ -624,7 +623,7 @@ export default function ImportPanel({
                       if (
                         (d.name || d.history[0][2]) &&
                         !confirm(
-                          "현재 실적을 교체합니다. 차입금과 투자 조건, 사업 수식은 유지되며 다른 공시 기준이면 실사 답변, 비교 자료와 이익 조정 내역이 초기화됩니다. 다른 기업이라면 새 분석으로 시작하세요.",
+                          "현재 실적을 교체할까요? 공시 기준이 달라지면 실사 답변, 비교 자료와 이익 조정 내역이 초기화됩니다.",
                         )
                       )
                         return;

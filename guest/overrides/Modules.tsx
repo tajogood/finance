@@ -278,6 +278,7 @@ export function Statements({ d, patch, ok }: Props & { ok: boolean }) {
   );
 }
 export function Report({ d, models, patch }: Props & { models: Model[] }) {
+  const [pptError, setPptError] = useState(false);
   const [key, auth] = useState(""),
     [memo, set] = useState({ text: "", version: "" }),
     [busy, wait] = useState(false),
@@ -301,10 +302,8 @@ export function Report({ d, models, patch }: Props & { models: Model[] }) {
   }
   return (
     <>
-      <section className="generative">
-        <h2>AI 투자심사보고서</h2>
-        <p>입력한 자료로 계산한 보고서입니다. 외부 AI 요청은 공개판에서 비활성화됩니다.</p>
-        {d.aiNote && (
+      {d.aiNote && (
+        <section className="generative">
           <details open={!!d.aiStale}>
             <summary>
               {d.aiStale
@@ -323,8 +322,8 @@ export function Report({ d, models, patch }: Props & { models: Model[] }) {
               </button>
             )}
           </details>
-        )}
-      </section>
+        </section>
+      )}
       <section className="report">
         <h2>{d.name} · 투자심사보고서</h2>
         <p>
@@ -336,18 +335,20 @@ export function Report({ d, models, patch }: Props & { models: Model[] }) {
             className="primary"
             onClick={async () => {
               try {
+                setPptError(false);
                 const { deck } = await import("./slides");
                 const file = await deck(d);
                 await file.writeFile({
                   fileName: "Larix-" + d.year + "-투자심의.pptx",
                 });
               } catch {
-                alert("PPT 생성 실패 · 입력값을 확인하세요.");
+                setPptError(true);
               }
             }}
           >
             투자심의 PPT 저장
           </button>
+          {pptError && <small role="status">PPT를 만들지 못했습니다. 입력값을 확인한 뒤 다시 저장해 주세요.</small>}
         </div>
         <Panel d={d} />
         <Brief d={d} />

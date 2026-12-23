@@ -48,6 +48,7 @@ export default function Ipo() {
   const [quotes, notify] = useState(""),
     [auto, toggle] = useState(false),
     [paste, write] = useState(""),
+    [pasteError, setPasteError] = useState(false),
     [progress, say] = useState(""),
     [raw, scan] = useState(""),
     [save, saved] = useState(""),
@@ -66,11 +67,7 @@ export default function Ipo() {
   useEffect(() => {
     try {
       storeData("ipo", { items, id });
-      saved(
-        online
-          ? "DB 동기화 상태는 상단에서 확인하세요."
-          : "이 브라우저에 자동 저장됨",
-      );
+      saved("");
     } catch {
       saved("브라우저 저장 공간 확인 필요");
     }
@@ -79,6 +76,7 @@ export default function Ipo() {
     toggle(false);
     notify("");
     write("");
+    setPasteError(false);
     say("");
     scan("");
     show([]);
@@ -311,8 +309,7 @@ export default function Ipo() {
         </div>
       </div>
       <small>
-        {save} · IPO별 입력과 표본은 별도로 저장됩니다. 원문은 저장하지
-        않습니다.
+        {save || "종목별로 입력값과 표본을 저장합니다. 원문 제외"}
       </small>
       {online && (
         <details>
@@ -353,8 +350,7 @@ export default function Ipo() {
         ])}
         <strong>{action}</strong>
         <p>
-          가격은 조건별 계산값이며 실제 매도 체결가나 수익을 보장하지 않습니다.
-          수수료·세금은 제외합니다.
+          목표가는 입력 조건에 따른 추정치입니다. 수수료·세금 제외
         </p>
       </section>
       <section>
@@ -623,7 +619,7 @@ export default function Ipo() {
               </button>
             </>
           ) : (
-            <small>공개판은 직접 입력 · 개인 PC판은 한국투자증권 연동</small>
+            <small>비교기업의 현재가를 입력하세요.</small>
           )}
           {fields("haircut", "보수 조정률 · %")}
         </div>
@@ -637,18 +633,19 @@ export default function Ipo() {
             rows={3}
             placeholder="종목명  종목코드(없으면 -)  기준주가  현재가  당시배수  주당순차입금(선택)"
             value={paste}
-            onChange={(e) => write(e.target.value)}
+            onChange={(e) => { write(e.target.value); setPasteError(false); }}
           />
           <button
             onClick={() => {
               const a = peerPaste(paste);
               if (a.length && a.length === paste.trim().split(/\n/).length)
                 update({ peers: a });
-              else alert("열 순서 또는 숫자를 확인하세요.");
+              else setPasteError(true);
             }}
           >
             비교표 교체
           </button>
+          {pasteError && <small role="status">열 순서와 숫자를 확인해 주세요. 종목코드가 없으면 -를 입력하세요.</small>}
         </details>
         {stats([
           ["포함 기업 당시 평균", mult(r.original)],
