@@ -1,0 +1,8 @@
+[Unit]
+Description=Larix main deployment
+After=network-online.target
+Wants=network-online.target
+[Service]
+Type=oneshot
+ExecStart=/opt/larix-sync/sync.sh
+TimeoutStartSec=20min

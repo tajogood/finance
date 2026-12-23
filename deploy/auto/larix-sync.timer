@@ -1,0 +1,8 @@
+[Unit]
+Description=Check Larix main
+[Timer]
+OnActiveSec=30s
+OnUnitInactiveSec=30s
+AccuracySec=2s
+[Install]
+WantedBy=timers.target

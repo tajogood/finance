@@ -16,3 +16,4 @@ guest/runtime/
 public/20*.json
 app/krx.json
 public/*.txt
+deploy/auto/krx.json
