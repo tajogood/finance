@@ -1,5 +1,6 @@
-import {fetch as localFetch} from "./guest"
-"use client";
+import { fetch as localFetch } from "./guest";
+("use client");
+import Batch from "./Batch";
 import { blankQuality } from "./quality";
 import { accountFacts, valueAt, keys } from "./evidence";
 import { SourceTable } from "./Research";
@@ -26,6 +27,7 @@ export default function ImportPanel({
   d: Model;
   patch: (x: Partial<Model>) => void;
 }) {
+  const [batch, sendBatch] = useState<File[]>([]);
   const [view, set] = useState(""),
     [list, load] = useState<Sheet[]>([]),
     [idx, choose] = useState(0),
@@ -240,6 +242,7 @@ export default function ImportPanel({
         )}
         {d.source && <small>{d.source}</small>}
       </div>
+      <Batch files={batch} d={d} patch={patch} close={() => sendBatch([])} />
       {!view && !d.source && (
         <p>
           연간 DART 사업보고서의 연결·별도 실적과 원문 페이지를 확인할 수
@@ -304,9 +307,18 @@ export default function ImportPanel({
               </p>
               <input
                 type="file"
+                multiple
                 accept=".xlsx,.pdf"
                 onChange={(e) => {
-                  const f = e.target.files?.[0];
+                  const inputs = Array.from(e.target.files || []);
+                  e.target.value = "";
+                  if (inputs.length > 1) {
+                    load([]);
+                    set("");
+                    sendBatch(inputs);
+                    return;
+                  }
+                  const f = inputs[0];
                   if (f)
                     run(async () => {
                       prepare(await sheets(f, note), f.name);
@@ -318,9 +330,7 @@ export default function ImportPanel({
             </>
           ) : (
             <>
-              <p>
-                2023~2025년 수록된 사업보고서 데이터를 조회합니다.
-              </p>
+              <p>2023~2025년 수록된 사업보고서 데이터를 조회합니다.</p>
               <div className="row">
                 <input
                   placeholder="기업명 검색"

@@ -1442,3 +1442,16 @@ nav {
 .resumeBar button{font-size:13px;min-height:32px;padding:5px 10px}
 .resumeList{max-height:360px;overflow:auto}
 .resumeList .resumeBar{border-bottom:1px solid #8294a933}
+.batch{margin:14px 0;min-width:0}
+.batch fieldset{min-width:0}
+.batch .batchrows{max-height:440px;overflow:auto}
+.batch .batchrows th{position:sticky;top:0;background:#edf3fa;color:#253957;z-index:1}
+.batch .batchrows input[type=number]{min-width:85px;max-width:125px}
+.batch .batchrows select{width:auto;min-width:88px}
+.batch .batchrows td:nth-child(2){white-space:normal;overflow-wrap:anywhere;min-width:145px;max-width:250px;text-align:left}
+.batch .batchrows summary{cursor:pointer;white-space:normal;min-width:160px}
+.batch input[type=checkbox]{width:17px;height:17px;flex-shrink:0}
+.batch .periods h3{margin:16px 0 8px}
+.batch .periods .scroll{overflow:auto;margin:10px 0}
+.batch .periods .stats b{font-size:17px}
+.batch .batchrows label{display:flex;justify-content:space-between;align-items:center;gap:10px}

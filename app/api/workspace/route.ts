@@ -1,3 +1,4 @@
+import { goodSeries } from "../../periods";
 import { getChatGPTUser } from "../../chatgpt-auth";
 import { getDb } from "@/db";
 import { workspaceHistory as h } from "@/db/schema";
@@ -18,8 +19,9 @@ const strings = (r: string[], n: number) =>
 function draft(d: Model) {
   const p = d.plan;
   return (
+    goodSeries(d.series) &&
     Object.entries(initial()).every(
-      ([k, v]) => typeof d[k as keyof Model] === typeof v,
+      ([k, v]) => k === "series" || typeof d[k as keyof Model] === typeof v,
     ) &&
     Number.isInteger(d.year) &&
     strings(d.deal, 5) &&

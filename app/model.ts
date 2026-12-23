@@ -1,3 +1,4 @@
+import { goodSeries, type Series } from "./periods.ts";
 import { validDocs, type DocumentRow } from "./reconcile.ts";
 import { blankQuality, validQuality } from "./quality.ts";
 import { validEvidence, type Evidence } from "./evidence.ts";
@@ -28,6 +29,7 @@ export const industries = [
 ];
 export function initial() {
   return {
+    series: null as Series | null,
     plan: null as Plan | null,
     quality: blankQuality(),
     docs: [] as DocumentRow[],
@@ -75,6 +77,7 @@ export function valid(d: Model) {
     +x <= max;
   return (
     !!d &&
+    goodSeries(d.series) &&
     (d.docs === undefined || validDocs(d.docs)) &&
     (d.quality === undefined || validQuality(d.quality)) &&
     (d.aiStale == null || typeof d.aiStale === "boolean") &&

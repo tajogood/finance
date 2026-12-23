@@ -15,7 +15,7 @@ export type Evidence = {
   basis: string;
   facts: Fact[];
 };
-const rules = [
+export const rules = [
   ["매출액", "매출액|영업수익|수익매출액|매출|수익|영업수익매출액"],
   ["영업이익", "영업이익|영업손익|영업이익손실|영업손실|영업손익손실"],
   ["현금및현금성자산", "현금및현금성자산|현금과현금성자산"],

@@ -372,3 +372,79 @@ assert.deepEqual(
   )[1],
   ["", "3", "-5"],
 );
+import { parseBook, analyze, goodSeries } from "./app/periods.ts";
+{
+  const book = (header, values, filename = "연결.xlsx") =>
+    parseBook(filename, [
+      {
+        name: "실적",
+        rows: [
+          ["회사명", "테스트"],
+          ["단위: 백만원"],
+          ["계정", ...header],
+          ["매출액", ...values],
+          ["영업이익", ...values.map((x) => String(+x / 10))],
+          ["자산총계", ...values],
+        ],
+      },
+    ]);
+  const f = book(
+    ["2025", "2024", "2023", "2022", "2021", "2026E"],
+    ["500", "400", "300", "200", "100", "800"],
+  );
+  assert.equal(f.length, 5);
+  assert.equal(analyze([...f, ...f]).annual.length, 5);
+  assert.equal(analyze([...f, ...f]).conflicts.length, 0);
+  assert(analyze([...f, ...book(["2025"], ["550"])]).conflicts.length);
+  assert(goodSeries({ company: "테스트", basis: "연결", rows: f }));
+  assert(!goodSeries({ company: "다른기업", basis: "연결", rows: f }));
+  const quarters = book(
+    ["2024Q1", "2024년 반기", "2024년 3분기 누적", "2024년"],
+    ["100", "300", "600", "1000"],
+  );
+  const result = analyze(quarters);
+  assert.deepEqual(
+    result.quarter.map((p) => p.v[0]),
+    ["1", "2", "3", "4"],
+  );
+  assert.deepEqual(
+    result.quarter.map((p) => p.v[4]),
+    ["1", "3", "6", "10"],
+  );
+  assert.deepEqual(result.ttm, ["10", "1"]);
+  const years = analyze(
+    book(
+      ["2023Q4", "2024Q1", "2024Q2", "2024Q3", "2024Q4", "2025Q1"],
+      ["100", "200", "300", "400", "500", "600"],
+    ),
+  );
+  assert.deepEqual(years.ttm, ["18", "1.8"]);
+  assert.equal(years.annual[0].v[0], "14");
+  assert.equal(years.annual[0].v[4], "5");
+  assert.equal(
+    analyze(quarters.slice(1)).quarter.some((p) => p.q === 2 && p.v[0]),
+    false,
+  );
+  assert.equal(analyze(quarters.slice(1)).ttm[0], "");
+  assert.equal(book([], ["500"], "회사_2023Q1.xlsx")[0].kind, 1);
+  assert.equal(book(["2025E"], ["123"]).length, 0);
+  console.log("Multi-period checks passed");
+}
+{
+  const [three, nine] = parseBook("테스트_2025년3분기누적.pdf", [
+    {
+      name: "2쪽",
+      rows: [
+        ["연결손익계산서"],
+        ["단위:백만원"],
+        ["3개월", "누적", "3개월", "누적"],
+        ["매출액", "600", "1,000", "400", "900"],
+        ["영업손실", "(20)", "(40)", "(25)", "(80)"],
+      ],
+    },
+  ]);
+  assert.equal(three.kind, 3);
+  assert.equal(nine.kind, 6);
+  assert.equal(three.v[1], "-0.2");
+  assert.equal(nine.v[0], "10");
+}
