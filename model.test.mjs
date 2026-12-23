@@ -448,3 +448,17 @@ import { parseBook, analyze, goodSeries } from "./app/periods.ts";
   assert.equal(three.v[1], "-0.2");
   assert.equal(nine.v[0], "10");
 }
+import {demo,evaluate,sample,reprice,peer,hints} from "./app/ipo.ts"
+{
+ const d=demo(),r=evaluate(d,sample,"2026-12-23")
+ assert.equal(r.original,20)
+ assert.equal(r.filed,20000)
+ assert.equal(r.implied,15000)
+ assert.equal(r.value,16200)
+ assert.equal(r.market.all.length,10)
+ assert.equal(r.market.close.toFixed(1),"25.3")
+ assert.equal(evaluate(d,sample,"2027-06-01").w,0)
+ assert.equal(reprice({...peer(),base:"100",now:"80",debt:"100",multiple:"10"},true),9)
+ assert.equal(hints([{page:"1",text:"확정 공모가액 12,000원 적용 PER 17배"}]).length,2)
+ console.log("IPO tests passed")
+}

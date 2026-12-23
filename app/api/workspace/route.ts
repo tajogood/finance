@@ -86,7 +86,7 @@ export async function POST(req: Request) {
       !Number.isSafeInteger(base + 1) ||
       !Number.isInteger(s.tab) ||
       s.tab < 0 ||
-      s.tab > 9 ||
+      s.tab > 10 ||
       typeof s.pro !== "boolean" ||
       !(
         s.id === null ||

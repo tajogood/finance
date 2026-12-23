@@ -3,6 +3,7 @@ import { recent, useResume, type Revision } from "./resume";
 import Compare from "./Compare";
 import { Ask, Studio } from "./Studio";
 import Market from "./Market";
+import Ipo from "./Ipo";
 import { Decision, Earnings, Excel } from "./Decision";
 import { practice } from "./evidence";
 import { Acquisition, Diligence, Peers } from "./Investment";
@@ -766,6 +767,7 @@ export default function Page() {
             <button className={tab === 9 ? "on" : ""} onClick={() => go(9)}>
               관심기업 공시함
             </button>
+          <button className={tab===10?"on":""} onClick={()=>go(10)}>IPO 공모가 · 매도</button>
           </div>
           {tab < 7 && (past.length > 0 || future.length > 0 || has) && (
             <div className="edittools">
@@ -844,7 +846,7 @@ export default function Page() {
               ))}
             </div>
           )}
-          {tab >= 8 ? (
+          {tab===10?<Ipo/>:tab >= 8 ? (
             <Market
               key={tab}
               watch={tab === 9}
@@ -888,7 +890,7 @@ export default function Page() {
                           </strong>
                           <span>
                             {
-                              [...tabs, "내 모델", "기업 발굴", "관심기업"][
+                              [...tabs, "내 모델", "기업 발굴", "관심기업","IPO"][
                                 r.state.tab
                               ]
                             }{" "}

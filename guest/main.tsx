@@ -1,4 +1,5 @@
+import {boot} from './runtime/store'
 import {createRoot} from "react-dom/client"
 import Page from "./runtime/page"
 import "./runtime/globals.css"
-createRoot(document.getElementById("root")!).render(<Page/>)
+void boot().finally(()=>createRoot(document.getElementById("root")!).render(<Page/>))

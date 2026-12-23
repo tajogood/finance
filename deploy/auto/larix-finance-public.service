@@ -3,6 +3,8 @@ Description=Larix Finance Public Static
 After=network.target
 [Service]
 DynamicUser=yes
+StateDirectory=larix-finance-data
+StateDirectoryMode=0700
 WorkingDirectory=/opt/larix-finance-public/current
 ExecStart=/opt/larix-finance-public/current/node public.mjs
 AmbientCapabilities=CAP_NET_BIND_SERVICE

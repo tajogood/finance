@@ -1,7 +1,7 @@
 import {keys} from "./evidence"
 const native=globalThis.fetch.bind(globalThis)
 const read=k=>JSON.parse(localStorage.getItem("lf-public-"+k)||'[]')
-const save=(k,a)=>localStorage.setItem("lf-public-"+k,JSON.stringify(a))
+import {storeData as save} from "./store"
 const reply=(a,status=200)=>new Response(JSON.stringify(a),{status,headers:{"Content-Type":"application/json"}})
 const cache=new Map()
 function archive(file){

@@ -4,6 +4,8 @@ import { recent, useResume, type Revision } from "./resume";
 import Compare from "./Compare";
 import { Ask, Studio } from "./Studio";
 import Market from "./Market";
+import {StorageBar} from "./StorageBar";
+import Ipo from "./Ipo";
 import { Decision, Earnings, Excel } from "./Decision";
 import { practice } from "./evidence";
 import { Acquisition, Diligence, Peers } from "./Investment";
@@ -706,7 +708,7 @@ export default function Page() {
         />
       )}
       <main>
-        <p style={{fontSize:13,color:"#435570"}}>공개 체험판 · 기록은 이 브라우저에만 저장됩니다. HTTP 연결에서는 기밀 자료와 개인정보를 입력하지 마세요.</p><fieldset disabled={busy}>
+        <StorageBar/><fieldset disabled={busy}>
           {!team && (
             <div className="resumeBar" role="status">
               {!ready || loadError ? (
@@ -728,7 +730,7 @@ export default function Page() {
                     {resume.pending || resume.sending
                       ? "자동 저장 중…"
                       : resume.rows.length
-                        ? "자동 저장 완료 · " +
+                        ? "작업 기록 · " +
                           new Date(resume.rows[0].updated).toLocaleTimeString(
                             "ko-KR",
                           )
@@ -760,6 +762,7 @@ export default function Page() {
             <button className={tab === 9 ? "on" : ""} onClick={() => go(9)}>
               관심기업
             </button>
+          <button className={tab===10?"on":""} onClick={()=>go(10)}>IPO 공모가 · 매도</button>
           </div>
           {tab < 7 && (past.length > 0 || future.length > 0 || has) && (
             <div className="edittools">
@@ -838,7 +841,7 @@ export default function Page() {
               ))}
             </div>
           )}
-          {tab >= 8 ? (
+          {tab===10?<Ipo/>:tab >= 8 ? (
             <Market
               key={tab}
               watch={tab === 9}
@@ -882,7 +885,7 @@ export default function Page() {
                           </strong>
                           <span>
                             {
-                              [...tabs, "내 모델", "기업 발굴", "관심기업"][
+                              [...tabs, "내 모델", "기업 발굴", "관심기업","IPO"][
                                 r.state.tab
                               ]
                             }{" "}
@@ -1535,8 +1538,8 @@ export default function Page() {
                         : dirty
                           ? "모델 저장 전"
                           : active
-                            ? "브라우저에 저장됨"
-                            : "브라우저 저장 가능"
+                            ? "모델 저장됨"
+                            : "모델 저장 가능"
                       : ready === null
                         ? "저장소 연결 확인 중"
                         : "브라우저 저장 불가"}
@@ -1589,7 +1592,7 @@ export default function Page() {
             </p>
             <h3>모델 관리</h3>
             <p>
-              이 브라우저에서는 분석 입력값과 마지막 탭이 자동 저장됩니다.
+              DB 연결 시 서버에도 분석 입력값과 마지막 탭이 자동 저장됩니다.
               업로드 원본과 적용 전 미리보기는 저장되지 않습니다. 모델 저장은
               현재 버전을 갱신합니다. 기존 가정을 보존하려면 시나리오 사본
               저장을 사용하세요.
