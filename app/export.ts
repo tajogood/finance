@@ -12,7 +12,8 @@ const xml = (s: string) =>
     .replace(/</g, "&lt;")
     .replace(/>/g, "&gt;");
 const f = (formula: string, value: number | null) => ({ formula, value });
-const col = (i: number) => String.fromCharCode(65 + i);
+const col = (i: number): string =>
+  (i >= 26 ? col(Math.floor(i / 26) - 1) : "") + String.fromCharCode(65 + i % 26);
 const main = "http://schemas.openxmlformats.org/spreadsheetml/2006/main",
   rel = "http://schemas.openxmlformats.org/officeDocument/2006/relationships",
   pkg = "http://schemas.openxmlformats.org/package/2006/relationships";
@@ -46,7 +47,7 @@ function sheet(rows: Rows, widths: number[]) {
                 26,
                 ...row.map((v, j) =>
                   typeof v === "string"
-                    ? Math.ceil((v.length * 2) / widths[j]) * 18
+                    ? Math.min(400, Math.ceil((v.length * 2) / widths[j]) * 18)
                     : 0,
                 ),
               )) +
@@ -261,6 +262,16 @@ export function workbook(d: Model) {
     sheet(audit, [28, 18, 62, 70]),
   ];
   const names2 = ["Assumptions", "DCF", "QoE", "History", "Review"];
+  return pack(tables, names2);
+}
+export function screenBook(groups: (string | number)[][][]) {
+  const tables = groups.map((rows,i) => {
+    const width = rows.reduce((n,row) => Math.max(n,row.length),1);
+    return sheet(rows, Array.from({length:width},(_,j) => i === 0 ? 98 : j ? 21 : 36));
+  });
+  return pack(tables, groups.map((_,i) => i ? "표 " + i : "분석 자료"));
+}
+function pack(tables: string[], names2: string[]) {
   const out: Record<string, Uint8Array> = {};
   const put = (path: string, s: string) => {
     out[path] = strToU8(
@@ -330,7 +341,7 @@ export function workbook(d: Model) {
             (i + 1) +
             '" Type="' +
             rel +
-            (i === 5
+            (i === tables.length
               ? '/styles" Target="styles'
               : '/worksheet" Target="worksheets/sheet' + (i + 1)) +
             '.xml"/>',

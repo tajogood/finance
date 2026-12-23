@@ -7,49 +7,71 @@ const keys = {
 type Kind = keyof typeof keys;
 type Entry = { rev: number; at: number; data: string };
 const kinds = Object.keys(keys) as Kind[];
-let remote: Partial<Record<Kind, Entry>> = {},
-  pending = new Set<Kind>(),
-  running = false;
+let remote: Partial<Record<Kind, Entry>> = {};
 export let revisions: Entry[] = [];
-let importing = false;
 export let online = false,
   operator = false;
-export let status = "브라우저 저장";
+export let status = "기록 불러오는 중…";
 const headers = { "X-Larix": "1", "Content-Type": "application/json" };
-function emit(s: string) {
-  status = s;
+const queues = new Map<Kind, Promise<void>>();
+const failed = new Map<Kind, string>();
+function emit() {
+  status =
+    failed.values().next().value || (queues.size ? "저장 중…" : "서버 저장");
   window.dispatchEvent(new Event("lf-sync"));
 }
-const local = (k: Kind) => localStorage.getItem(keys[k]);
 export function loadData(k: Kind) {
-  return JSON.parse(local(k) || "null");
+  return JSON.parse(remote[k]?.data || "null");
 }
-export function storeData(k: Kind, value: unknown) {
-  const data = JSON.stringify(value);
-  localStorage.setItem(keys[k], data);
-  if (!online || (remote[k]?.data === data && !running)) return;
-  pending.add(k);
-  emit("서버 DB 저장 중…");
-  if (!importing) void flush();
-}
-export async function bulk(put: Partial<Record<Kind, unknown>>) {
-  if (running || pending.size) throw Error();
-  importing = true;
+export function legacyBackup() {
   try {
-    for (const k of Object.keys(put) as Kind[]) storeData(k, put[k]);
-  } finally {
-    importing = false;
+    const prior = kinds.filter(
+      (k) => localStorage.getItem(keys[k]) && !remote[k],
+    );
+    if (!prior.length) return null;
+    return new File(
+      [
+        JSON.stringify(
+          Object.fromEntries(
+            prior.map((k) => [k, JSON.parse(localStorage.getItem(keys[k])!)]),
+          ),
+        ),
+      ],
+      "Larix.json",
+    );
+  } catch {
+    return null;
   }
-  await flush();
-  if (!pending.size) location.reload();
 }
-export async function flush() {
-  if (!online || running || !pending.size) return;
-  running = true;
-  try {
-    while (pending.size) {
-      const k = pending.values().next().value!;
-      const data = local(k)!;
+export async function boot() {
+  const r = await fetch("/api/storage", {
+    headers,
+    cache: "no-store",
+    signal: AbortSignal.timeout(10000),
+  });
+  if (!r.ok) throw Error();
+  const result = (await r.json()) as {
+    entries: typeof remote;
+    history: Entry[];
+    operator: boolean;
+  };
+  if (!result.entries || !Array.isArray(result.history)) throw Error();
+  remote = result.entries;
+  operator = result.operator;
+  revisions = result.history;
+  online = true;
+  emit();
+}
+export function storeData(k: Kind, value: unknown): Promise<void> {
+  const data = JSON.stringify(value);
+  if (!queues.has(k) && remote[k]?.data === data && !failed.has(k))
+    return Promise.resolve();
+  const previous = queues.get(k) || Promise.resolve();
+  const task = previous
+    .catch(() => {})
+    .then(async () => {
+      if (!online) throw Error();
+      if (remote[k]?.data === data) return;
       const body = JSON.stringify({ kind: k, base: remote[k]?.rev || 0, data });
       const r = await fetch("/api/storage", {
         method: "POST",
@@ -58,64 +80,41 @@ export async function flush() {
         keepalive: new Blob([body]).size < 60000,
         signal: AbortSignal.timeout(20000),
       });
-      if (!r.ok) {
-        emit(
-          r.status === 409
-            ? "저장 충돌 · 기존 창을 확인하세요. 이 브라우저에만 변경이 남아 있습니다."
-            : r.status === 413
-              ? "DB 용량 초과 · 브라우저에만 저장됨"
-              : "DB 저장 실패 · 브라우저에만 저장됨",
-        );
-        return;
-      }
-      const row = { ...((await r.json()) as Entry), data };
+      if (!r.ok) throw Error(String(r.status));
+      const row: Entry = { ...(await r.json()), data };
+      if (!Number.isInteger(row.rev)) throw Error();
       remote[k] = row;
       if (k === "ipo") revisions = [row, ...revisions].slice(0, 12);
-      if (local(k) === data) pending.delete(k);
-    }
-    emit("서버 DB 저장 완료 · " + new Date().toLocaleTimeString("ko-KR"));
-  } catch {
-    emit("DB 연결 실패 · 브라우저에만 저장됨");
-  } finally {
-    running = false;
-  }
-}
-export async function boot(force = false) {
-  if (location.hostname === "127.0.0.1" && location.port === "18762") return;
-  try {
-    const auto = location.hostname === "127.0.0.1" && location.port === "18763";
-    if (!force && !auto && localStorage.getItem("lf-db") !== "on") return;
-    const r = await fetch("/api/storage", {
-      headers,
-      cache: "no-store",
-      signal: AbortSignal.timeout(8000),
+    })
+    .then(
+      () => {
+        failed.delete(k);
+      },
+      (e) => {
+        failed.set(
+          k,
+          e.message === "409"
+            ? "다른 창에서 수정했습니다. 최신 기록을 다시 열어 주세요."
+            : e.message === "413"
+              ? "자료 크기를 줄인 뒤 다시 저장해 주세요."
+              : "서버에 저장하지 못했습니다. 다시 시도해 주세요.",
+        );
+        throw e;
+      },
+    )
+    .finally(() => {
+      if (queues.get(k) === task) queues.delete(k);
+      emit();
     });
-    if (!r.ok) {
-      emit("서버 DB 미연결 · 설치 상태 확인 필요");
-      return;
-    }
-    const result = (await r.json()) as {
-      operator: boolean;
-      entries: typeof remote;
-      history: Entry[];
-    };
-    remote = result.entries;
-    operator = result.operator;
-    revisions = result.history;
-    for (const k of kinds) {
-      const row = remote[k],
-        prior = local(k);
-      if (row) {
-        if (prior && prior !== row.data)
-          localStorage.setItem("lf-backup-" + k, prior);
-        localStorage.setItem(keys[k], row.data);
-      } else if (prior) pending.add(k);
-    }
-    online = true;
-    localStorage.setItem("lf-db", "on");
-    emit(operator ? "운영자 DB 연결됨" : "서버 DB 연결됨");
-    await flush();
-  } catch {
-    emit("DB 연결 실패 · 브라우저 저장");
-  }
+  queues.set(k, task);
+  emit();
+  return task;
+}
+export function pendingWrites() {
+  return queues.size > 0 || failed.has("ipo");
+}
+export async function bulk(put: Partial<Record<Kind, unknown>>) {
+  if (queues.size) throw Error();
+  for (const k of Object.keys(put) as Kind[]) await storeData(k, put[k]);
+  location.reload();
 }

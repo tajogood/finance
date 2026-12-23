@@ -1,7 +1,8 @@
 import {keys} from "./evidence"
 const native=globalThis.fetch.bind(globalThis)
-const read=k=>JSON.parse(localStorage.getItem("lf-public-"+k)||'[]')
-import {storeData as save} from "./store"
+const read=k=>loadData(k)||[]
+import {loadData, storeData as save, boot} from "./store"
+export {boot}
 const reply=(a,status=200)=>new Response(JSON.stringify(a),{status,headers:{"Content-Type":"application/json"}})
 const cache=new Map()
 function archive(file){
@@ -18,7 +19,7 @@ export async function fetch(path,options={}){
   const id=p.id||Array.from(crypto.getRandomValues(new Uint32Array(4))).join('-')
   if(p.id&&m.find(i=>i.id===id)?.version!==p.version)return reply({},409)
   const record={id,updated,version:p.id?p.version+1:1}
-  save('models',[{...record,data:p.data},...m.filter(i=>i.id!==id)])
+  await save('models',[{...record,data:p.data},...m.filter(i=>i.id!==id)])
   return reply(record)
  }
  if(path==='/api/workspace'){
@@ -26,7 +27,7 @@ export async function fetch(path,options={}){
   if(!options.body)return reply(rows)
   if((rows[0]?.seq||0)!==p.base)return reply({},409)
   const row={seq:p.base+1,updated}
-  save('work',[{...row,state:p.state},...rows].slice(0,30))
+  await save('work',[{...row,state:p.state},...rows].slice(0,30))
   return reply(row)
  }
  if(path==='/api/market'){
@@ -37,7 +38,7 @@ export async function fetch(path,options={}){
   if(p.action==='add'||p.action==='remove'){
    items=items.filter(x=>x.code!==p.code)
    if(p.action==='add')items.unshift({code:p.code,name:p.name,seen:0,updated:0,news:[]})
-   save('favorites',items)
+   await save('favorites',items)
   }
   return reply({items})
  }

@@ -1,3 +1,4 @@
+import { ScreenExport } from "./ScreenExport";
 import {fetch as localFetch} from "./guest"
 "use client";
 import { recent, useResume, type Revision } from "./resume";
@@ -452,7 +453,7 @@ export default function Page() {
       say("저장 완료");
       connected(true);
     } catch {
-      say("입력값은 그대로 있습니다. 저장 공간을 확인한 뒤 다시 저장해 주세요.");
+      say("입력값은 그대로 있습니다. 연결을 확인한 뒤 다시 저장해 주세요.");
     } finally {
       wait(false);
     }
@@ -707,13 +708,16 @@ export default function Page() {
         />
       )}
       <main>
-        <StorageBar/><fieldset disabled={busy}>
+        <StorageBar/>
+        <ScreenExport title={tab < 7 ? [d.name,tabs[tab]].filter(Boolean).join(" · ") :
+          ["내 모델","기업 발굴 · 업종 비교","관심기업","IPO 공모가 · 매도"][tab-7]} />
+        <fieldset disabled={busy}>
           {!team && (
             <div className="resumeBar" role="status">
               {!ready || loadError ? (
                 <>
                   <strong>
-                    자동 저장을 위해 브라우저 저장 공간을 확인해 주세요.
+                    자동 저장을 위해 서버 연결을 확인해 주세요.
                   </strong>
                   
                 </>
@@ -1540,7 +1544,7 @@ export default function Page() {
                             : "모델 저장 가능"
                       : ready === null
                         ? "저장소 연결 확인 중"
-                        : "브라우저 저장 불가"}
+                        : "서버 저장 실패"}
                   </small>
                 </aside>
               </div>
@@ -1590,7 +1594,7 @@ export default function Page() {
             </p>
             <h3>모델 관리</h3>
             <p>
-              DB 연결 시 서버에도 분석 입력값과 마지막 탭이 자동 저장됩니다. 공개 주소에서는 같은 브라우저의 쿠키로 기록을 찾습니다. 쿠키를 지우기 전에 기록을 내보내세요.
+              분석 입력값과 마지막 탭은 서버에 자동 저장됩니다. 공개 주소에서는 같은 브라우저의 쿠키로 기록을 찾습니다. 쿠키를 지우기 전에 기록을 내보내세요.
               업로드 원본과 적용 전 미리보기는 저장되지 않습니다. 모델 저장은
               현재 버전을 갱신합니다. 기존 가정을 보존하려면 시나리오 사본
               저장을 사용하세요.

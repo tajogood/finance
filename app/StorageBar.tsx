@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { status, boot, online, operator, flush, bulk, loadData } from "./store";
+import { status, legacyBackup, operator, bulk, loadData } from "./store";
 import { valid } from "./model";
 function dump() {
   const obj = Object.fromEntries(
@@ -85,10 +85,13 @@ async function merge(file: File, feedback: (text: string) => void) {
       return;
     await bulk(put);
   } catch {
-    feedback("기록을 불러오지 못했습니다. Larix에서 내보낸 JSON 파일을 선택해 주세요.");
+    feedback(
+      "기록을 불러오지 못했습니다. Larix에서 내보낸 JSON 파일을 선택해 주세요.",
+    );
   }
 }
 export function StorageBar() {
+  const [legacy] = useState(legacyBackup);
   const [message, display] = useState(status);
   const [hint, feedback] = useState("");
   const [importing, start] = useState(false);
@@ -100,29 +103,18 @@ export function StorageBar() {
   return (
     <div className="resumeBar">
       <span role="status">{message}</span>
-      {!online ? (
+      {legacy && (
         <button
+          disabled={importing}
           onClick={async () => {
-            if (
-              confirm(
-                "이 브라우저의 분석 기록과 관심기업을 서버에 저장할까요? 기존 서버 기록이 우선 적용됩니다.",
-              )
-            ) {
-              await boot(true);
-              if (
-                online &&
-                !status.includes("실패") &&
-                !status.includes("초과")
-              )
-                location.reload();
-            }
+            start(true);
+            await merge(legacy, feedback);
+            start(false);
           }}
         >
-          서버 DB 연결
+          이전 브라우저 기록 가져오기
         </button>
-      ) : /실패|초과/.test(message) ? (
-        <button onClick={() => void flush()}>다시 저장</button>
-      ) : null}
+      )}
       <button onClick={dump}>기록 내보내기</button>
       {operator && (
         <label>

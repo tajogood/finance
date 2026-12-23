@@ -13,7 +13,7 @@ import {
   type IPO,
   type Peer,
 } from "./ipo";
-import { storeData, online, revisions } from "./store";
+import { loadData, storeData, online, revisions } from "./store";
 import { sheets } from "./imports";
 import stocks from "./krx.json";
 const companies = Object.entries(stocks) as [string, string[]][];
@@ -28,6 +28,7 @@ const change = (x: number, y: number) => (y > 0 ? pc((x / y - 1) * 100) : "—")
 type Case = { s: IPO; text: string };
 function read() {
   try {
+    if (online) return loadData("ipo") as {items: Case[]; id: number} | null;
     return JSON.parse(localStorage.getItem("larix.ipo.v1") || "null") as {
       items: Case[];
       id: number;
@@ -64,14 +65,21 @@ export default function Ipo() {
     set((list) => list.map((x, i) => (i === id ? { ...x, text } : x)));
   const changePeer = (i: number, p: Partial<Peer>) =>
     update({ peers: s.peers.map((x, j) => (i === j ? { ...x, ...p } : x)) });
+  const [retry, retrySave] = useState(0);
   useEffect(() => {
-    try {
-      storeData("ipo", { items, id });
-      saved("");
-    } catch {
-      saved("브라우저 저장 공간 확인 필요");
+    let current = true;
+    saved("");
+    if (!online) {
+      // The standalone desktop edition has no public storage endpoint.
+      try { localStorage.setItem("larix.ipo.v1", JSON.stringify({items,id})); }
+      catch { saved("저장하지 못했습니다."); }
+      return;
     }
-  }, [items, id]);
+    void storeData("ipo", {items,id}).catch(() => {
+      if (current) saved("IPO 저장 실패");
+    });
+    return () => { current = false; };
+  }, [items, id, retry]);
   function select(i: number) {
     toggle(false);
     notify("");
@@ -309,7 +317,7 @@ export default function Ipo() {
         </div>
       </div>
       <small>
-        {save || "종목별로 입력값과 표본을 저장합니다. 원문 제외"}
+        {save ? <button onClick={() => retrySave(n => n + 1)}>IPO 다시 저장</button> : "종목별로 입력값과 표본을 저장합니다. 원문 제외"}
       </small>
       {online && (
         <details>
