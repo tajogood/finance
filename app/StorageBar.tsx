@@ -106,7 +106,7 @@ export function StorageBar() {
           onClick={async () => {
             if (
               confirm(
-                "이 브라우저의 모델, 작업 이력, 관심기업, IPO 입력을 서버에 저장합니다. HTTP에서는 기밀 자료를 입력하지 마세요. 이미 DB에 기록이 있으면 서버 기록을 우선합니다. 계속할까요?",
+                "이 브라우저의 모델, 작업 이력, 관심기업, IPO 입력을 서버에 저장합니다. 이미 DB에 기록이 있으면 서버 기록을 우선합니다. 계속할까요?",
               )
             ) {
               await boot(true);
@@ -146,7 +146,7 @@ export function StorageBar() {
       )}
       {!operator && (
         <small>
-          HTTP · 기밀 자료 입력 금지. DB 기록은 브라우저 쿠키로 구분되며 쿠키
+          DB 기록은 브라우저 쿠키로 구분되며 쿠키
           삭제 시 접근할 수 없습니다.
         </small>
       )}
